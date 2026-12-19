@@ -1,0 +1,353 @@
+%sotsu-ken_main_last.tex
+
+%% 文章のフォーマット
+
+%\documentclass{jarticle}
+%\documentclass{jbook}
+
+\documentclass[11pt]{jreport}
+
+
+
+\usepackage[dvipdfmx]{graphicx}
+\usepackage{amsmath,graphicx,makeidx,amssymb,}
+
+% left/right side margin:3.5/2.5cm
+% top/bottom margin:3cm/3.5cm
+
+\evensidemargin 9.6mm
+\oddsidemargin 9.6mm
+\topmargin 0.44cm
+\textwidth 15cm
+\textheight 23.2cm
+\headheight 0.0in 
+\headsep 0.0in 
+\topskip 0.0in 
+% \textheight 9.0in
+
+\renewcommand{\baselinestretch}{1.25}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\makeatletter
+\renewcommand{\chapter}{%
+  \if@openright\cleardoublepage\else\clearpage\fi
+  \thispagestyle{jpl@in}%
+  \global\@topnum\z@
+  \@afterindenttrue
+  \secdef\@chapter\@schapter}
+\def\@chapter[#1]#2{%
+  \ifnum \c@secnumdepth >\m@ne
+    \refstepcounter{chapter}%
+    \typeout{\@chapapp\space\thechapter\space\@chappos}%
+    \addcontentsline{toc}{chapter}%
+      {\protect\numberline{\@chapapp\thechapter\@chappos}#1}%
+  \else
+    \addcontentsline{toc}{chapter}{#1}%
+  \fi
+  \chaptermark{#1}%
+  \addtocontents{lof}{\protect\addvspace{10\p@}}%
+  \addtocontents{lot}{\protect\addvspace{10\p@}}%
+  \@makechapterhead{#2}\@afterheading}
+\def\@makechapterhead#1{\hbox{}%
+  \vskip3\Cvs
+  {\parindent\z@
+   \raggedright
+   \reset@font\huge\bfseries
+   \leavevmode
+   \ifnum \c@secnumdepth >\m@ne
+     \setlength\@tempdima{\linewidth}%
+     \setbox\z@\hbox{\@chapapp\thechapter\@chappos\hskip1zw}%
+     \addtolength\@tempdima{-\wd\z@}%
+     \unhbox\z@\nobreak
+     \vtop{\hsize\@tempdima#1}%
+   \else
+     #1\relax
+   \fi}\nobreak\vskip3\Cvs}
+\def\@schapter#1{%
+  \@makeschapterhead{#1}\@afterheading
+}
+\def\@makeschapterhead#1{\hbox{}%
+  \vskip3\Cvs
+  {\parindent\z@
+   \raggedright
+   \reset@font\huge\bfseries
+   \leavevmode
+   \setlength\@tempdima{\linewidth}%
+   \vtop{\hsize\@tempdima#1}}\vskip3\Cvs}
+\makeatother
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\renewcommand{\bibname}{参考文献}
+
+
+%%%% 文章の始まり
+
+\begin{document}
+
+% \maketitle 
+\thispagestyle{empty}
+ 
+\vspace*{45mm}
+\begin{center}
+{
+\large
+令和8年度 卒業研究論文\\[15mm]
+}
+% 
+%\begin{flushleft}
+{
+\Large
+状態遷移モデルのイベント発行関係の \\
+静的コード解析ツールに関する研究
+}\\[40mm]
+%\end{flushleft}
+%
+% 
+{\large
+情報システム学科 \\
+2342063 \\
+杉本　健太 \\[15mm]
+令和9年1月29日 \\
+論文指導 \quad 小倉 信彦 准教授 \\
+}
+
+\end{center}
+
+\clearpage
+
+\setcounter{page}{1}
+\renewcommand{\thepage}{\roman{page}}
+
+\begin{center}
+{\Large
+論文要旨
+}\end{center}
+
+\vspace{1cm}
+
+%%%% 論文要旨 %%%%%%%%
+% 背景
+\noindent
+
+\tableofcontents
+
+\clearpage
+
+\setcounter{page}{1}
+\renewcommand{\thepage}{\arabic{page}}
+%%% 第1章 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter{はじめに}
+
+\section{背景}
+近年、インターネット上で多様なサービスが提供されるようになり、利用者がブラウザや各種アプリケーションを通じて情報や機能を利用することは日常的になっている。
+その提供形式のひとつとして、Web API(Application Programming Interface)が用いられている。
+Web APIは、サービスの機能やデータをプログラムから呼び出すための仕組みであり、これを利用することで、開発者は自らのアプリケーションに外部サービスの機能を組み込むことが出来る。
+
+しかし、Web APIは提供者によってドキュメントの形式や内容が異なるうえ、リクエストに必要なパラメータや認証方式も統一されていない。
+さらに、Web APIはバージョンの更新が行われることもあり、このバージョンの変化によって、利用できる機能や利用できない機能が生じる。
+また、Web APIの中には、サブスクリプションや従量課金などの契約を行わなければ利用できない機能もあり、バージョンや契約の内容によって、利用できる条件が異なる。
+そのため、最新版で提供されている機能を利用したい場合でも、古いバージョンを前提としたコードでは動作せず、利用条件を満たしていなければ、リクエスト自体が失敗することがある。
+このように、Web APIを導入する際には、ドキュメントの内容だけでなく、バージョンや契約といった利用条件についても、あわせて確認する必要がある。
+
+\section{既存の手法と課題}
+Web APIの導入を軽減するために、これまでにさまざまな手法が提案されている。
+GeminiやChatGPTなどの生成AIを用いたコーディングやドキュメントの収集はその代表的な例である。
+また、ドキュメントからの情報抽出によるプログラムライブラリの支援作成やソースコードの解析に基づくAPI利用情報の検索とコードの挿入支援が提案されている
+これらによって、ドキュメント探索の手間やコーディングの手間を軽減することができる。
+
+しかし、これらの手法では次の2つの課題が残っている。
+\begin{itemize}
+  \item 課題1：生成AIでは、必要なドキュメントを正しく抽出することが難しい。
+  \item 課題2：抽出または生成されたドキュメントやコードを理解するのに手間がかかる。
+\end{itemize}
+
+課題1は、生成AIに十分な情報を与えないと、不足した情報が推測で補われ、利用者が必要とするバージョンのドキュメントが示されないためである。
+課題2は、提示されたドキュメントが正しいものかを判断し、その内容を理解することが難しく、さらにコードの理解も必要となるためである。
+
+
+\section{研究目的と提案}
+本研究ではこれらの課題を解決し、利用者がドキュメントを探して読むことなく、Web APIを導入できるようにすることを目的とする。
+そのために、Gemini APIへの複数回の問い合わせと個別のプロンプト制御によってドキュメント探索の信頼性を高めるとともに、取得した仕様に基づくサンプルコードと事前準備を含む導入手順書を提示するシステムを提案する。
+
+課題1に対しては、利用者が入力した自然言語から必要な情報が揃っているかの確認、不足している場合は追加の質問を行うことで質問の精度を高める。
+そのうえで、複数回の問い合わせによってバージョンを確認し、プロンプトによって出力形式を標準化することでドキュメント探索の信頼性を高める。
+課題2に対しては、取得した使用人基づくサンプルコードと事前準備や書き換え箇所、実行手順を含む導入手順書を作成、提示することでドキュメントやコードの理解にかかる手間を軽減する。
+
+また、本システムは特定のWeb APIに限定せず、さまざまなWeb APIに対応することを目的としている。
+これらが正しく適用できることをOpenWeatherMap, Discord, SwitchBotなど複数のWeb APIで検証した。
+
+\section{本論文の構成}
+本論文の構成は次のとおりである。
+
+第2章では
+
+第3章では
+
+第4章では
+
+
+
+
+%%% 第2章 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter{状態遷移モデル記述言語}
+
+
+\section{状態遷移モデル記述言語の概要}
+
+\subsection*{データ}
+
+\subsection*{状態の定義}
+
+\subsection*{イベントの定義}
+
+\subsection*{状態遷移の定義}
+
+\section{自動生成ツール}
+
+\subsection{C言語生成ツール}
+
+\subsection{状態遷移モデル図生成ツール}
+
+%%% 第3章 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter{提案ツール}
+
+\section{提案ツールの概要}
+
+\section{入力形式}
+
+\section{出力形式}
+
+\section{使用方法}
+
+%%% 第4章 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter{適用結果}
+
+\section{適用例 -- ETソフトウェアデザインロボットコンテスト}
+
+\subsection{入力するプログラム}
+
+\subsection{状態遷移モデル図}
+
+\subsection{出力結果}
+
+\section{適用例2 -- MDDロボットチャレンジ}
+
+\subsection{入力するプログラム}
+
+\subsection{状態遷移モデル図}
+
+\subsection{出力結果}
+
+\section{考察}
+
+%%% 第5章 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter{関連研究}
+
+%%% 第6章 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter{おわりに}
+
+%%% 謝辞 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\vspace{1cm}
+
+\chapter*{謝辞}
+\addcontentsline{toc}{chapter}{謝辞}
+本卒業研究論文の作成にあたり、小倉信彦先生には多くのご指導を頂きました。
+
+また、二年間の研究室活動・課外活動を通しお世話になった方々には多くのことを経験し、学ぶ機会を頂きました。
+
+心からの感謝の意を表し、謝辞とさせて頂きます。
+
+%%% 参考文献 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{thebibliography}{10}
+\addcontentsline{toc}{chapter}{参考文献}
+%参照：1.1　段落1
+\bibitem{dh1987} David Harel, ``Statecharts: A visual formalism for complex systems.'', {\it Science of Computer Programming}, Vol.8, No.3, pp.231-274, 1987.6.
+%参照：1.1　段落2
+\bibitem{uml} Object Management Group, ``UNIFIED MODELING LANGUAGE'',\\
+http://www.uml.org/
+\bibitem{mda2003} David S. Frankel, ``MDA モデル駆動アーキテクチャ'', SiB access, 2003.11.
+%参照：1.1　段落3
+\bibitem{ki2009} 市川清美, ``組込み開発のためのモデル記述言語による状態遷移図の生成'', 卒業研究論文, 武蔵工業大学, 2009.1.（発表予定）
+%参照：1.1　段落3
+\bibitem{et} 組込みシステム技術協会, ``ETロボコン2008'',\\
+http://www.etrobo.jp/
+%参照：1.1　段落3
+\bibitem{et2008} ETロボコン実行委員会, ``ロボットレースによる組込み技術者養成講座'', 毎日コミュニケーションズ, 2008.8.
+%参照：1.1　段落3　
+\bibitem{hw2008} 鷲崎弘宣　他, ``MDDロボットチャレンジ2008:審査員他によるワークショップ'', 組込みシステムシンポジウム2008論文集 情報処理学会シンポジウムシリーズ, Vol.2008, No.9, pp.218-219, 2008.10.
+%参照：1.2　段落1
+\bibitem{na2008} N.Ayewah, W.Pugh, D.Hovemeyer, J.D.Morgenthaler, J.Penix, ``Using Static Analysis to Find Bugs'', {\it IEEE SOFTWARE}, September/October, pp.22-29, 2008.
+%参照：4
+\bibitem{jude} チェンジビジョン, ``JUDE DESIGN\&COMMUNICATION'',\\
+http://jude.change-vision.com/jude-web/index.html
+%参照：5
+\bibitem{qac} 東陽テクニカ, ``静的解析ツール QAC'',\\
+http://www.toyo.co.jp/ss/qac/index.html
+%参照：5
+\bibitem{sxt} Juergen Mueller, ``SXT Software Exploration Tools'',\\
+http://sxt.freeservers.com/intro\_.htm
+%参照：5
+\bibitem{imagix} 東陽テクニカ, ``リバースエンジニアリングツール Imagix 4D'',\\
+http://www.toyo.co.jp/ss/imagix/index.html
+%参照：5
+\bibitem{tt2004} 竹村司, ``UMLクラス図からのワークロードの見積もりとスケジュール作成'', {\it PROVISION}, No.43, pp.55-61, 日本IBM, 2004. 
+
+%% kmyacc http://www005.upp.so-net.ne.jp/kmori/kmyacc/
+
+
+
+\end{thebibliography}
+
+
+%%% 付録 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%\vspace{0.5cm}
+
+%% 章の番号を無くす
+\appendix
+
+%%% 使用したツール %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{使用したツール}
+本研究の提案ツールの作成にあたり使用したGraphvizとDOT言語、kmyaccについて説明する。
+
+\section{GraphvizとDOT言語}
+本提案ツールの出力はDOT言語で行われ、Graphvizを用いて画像ファイルに変換を行う。
+Graphvizとは、DOT言語で書かれたグラフ表現から画像ファイルを作成するツールである（http://www.graphviz.org/）。
+DOT言語とはグラフ表現を記述する言語で、DOT言語で記述されたソースファイルはjpg,png,gif,psなどの画像ファイルに変換できる。
+
+\section{kmyacc}
+本提案ツールはPerlをホスト言語とするkmyaccを用いて作成した。
+kmyaccとは構文解析ルーチン（パーサ）を生成するツールであり、互換性のあるyacc, bisonと比べてメモリ消費量が少ないという特徴がある。
+
+本提案ツールはkmyaccで記述したため、使用するためには以下の手順でperlのファイルに変換する必要がある。
+
+\$ kmyacc stmc1\_static\_analysis.ply
+
+$\rightarrow$ stmc1\_static\_analysis.pl が生成される
+
+
+
+%%% 提案ツールのプログラム %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{提案ツールのプログラム}
+
+%%% 付録CD-Rの内容 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{CD-Rの内容}
+
+\begin{itemize}
+
+\item 提案ツールのソースプログラム
+
+\item 適用例の入力プログラム1 -- ETソフトウェアデザインロボットコンテスト
+
+\item 適用例の入力プログラム2 -- MDDロボットチャレンジ
+
+\end{itemize}
+
+\end{document}
